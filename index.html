@@ -1,0 +1,787 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CodeShield · Encrypt. Obfuscate. Protect.</title>
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400;14..32,500;14..32,600&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Custom Tailwind Configuration -->
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            slate: {
+              950: '#0B0F19',
+              900: '#111827',
+              800: '#161E31',
+            },
+            cyan: {
+              400: '#06B6D4',
+              500: '#06B6D4',
+            },
+            indigo: {
+              500: '#6366F1',
+            }
+          },
+          fontFamily: {
+            'sans': ['Inter', 'system-ui', 'sans-serif'],
+            'grotesk': ['Space Grotesk', 'sans-serif'],
+            'mono': ['JetBrains Mono', 'monospace'],
+          },
+          boxShadow: {
+            'glow-cyan': '0 0 15px rgba(6, 182, 212, 0.3)',
+            'glow-indigo': '0 0 15px rgba(99, 102, 241, 0.3)',
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    /* Smooth base & animations */
+    * {
+      transition: background-color 0.2s cubic-bezier(0.16, 1, 0.3, 1), 
+                  border-color 0.2s cubic-bezier(0.16, 1, 0.3, 1),
+                  box-shadow 0.2s cubic-bezier(0.16, 1, 0.3, 1),
+                  transform 0.2s cubic-bezier(0.16, 1, 0.3, 1),
+                  opacity 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    body {
+      background-color: #0B0F19;
+      color: #e2e8f0;
+      font-family: 'Inter', system-ui, sans-serif;
+    }
+    .card {
+      background-color: #111827;
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 1rem;
+      transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .card:hover {
+      border-color: rgba(6, 182, 212, 0.25);
+      box-shadow: 0 8px 30px rgba(0,0,0,0.5);
+    }
+    .editor-textarea {
+      font-family: 'JetBrains Mono', monospace;
+      background-color: #0B0F19;
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 0.75rem;
+      color: #e2e8f0;
+      transition: border 0.2s, box-shadow 0.2s;
+      resize: vertical;
+    }
+    .editor-textarea:focus {
+      border-color: #06B6D4;
+      outline: none;
+      box-shadow: 0 0 0 3px rgba(6, 182, 212, 0.15);
+    }
+    .segmented-btn {
+      transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .segmented-btn.active {
+      background-color: #06B6D4;
+      color: #0B0F19;
+      font-weight: 600;
+      box-shadow: 0 0 12px rgba(6, 182, 212, 0.4);
+    }
+    .segmented-btn:not(.active):hover {
+      background-color: #1e293b;
+    }
+    .tab-btn {
+      transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+      position: relative;
+    }
+    .tab-btn.active {
+      color: #06B6D4;
+      font-weight: 600;
+    }
+    .tab-btn.active::after {
+      content: '';
+      position: absolute;
+      bottom: -8px;
+      left: 0;
+      width: 100%;
+      height: 2px;
+      background: #06B6D4;
+      border-radius: 2px;
+      animation: slideIn 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    @keyframes slideIn {
+      from { transform: scaleX(0); }
+      to { transform: scaleX(1); }
+    }
+    .toast {
+      position: fixed;
+      bottom: 2rem;
+      left: 50%;
+      transform: translateX(-50%) translateY(1rem);
+      background: #111827;
+      border: 1px solid rgba(6, 182, 212, 0.4);
+      color: #e2e8f0;
+      padding: 0.75rem 1.5rem;
+      border-radius: 9999px;
+      font-size: 0.875rem;
+      font-weight: 500;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.6), 0 0 20px rgba(6, 182, 212, 0.2);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s cubic-bezier(0.16, 1, 0.3, 1), transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+      z-index: 9999;
+    }
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+    .fade-in {
+      animation: fadeInUp 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    @keyframes fadeInUp {
+      from { opacity: 0; transform: translateY(12px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    /* scrollbar */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #0B0F19; }
+    ::-webkit-scrollbar-thumb { background: #1e293b; border-radius: 99px; }
+    ::-webkit-scrollbar-thumb:hover { background: #06B6D4; }
+    .mode-switch {
+      border: 1px solid rgba(255,255,255,0.08);
+      background: #0B0F19;
+      border-radius: 9999px;
+      padding: 4px;
+    }
+    .icon-link {
+      transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+      color: #64748b;
+    }
+    .icon-link:hover {
+      color: #06B6D4;
+      filter: drop-shadow(0 0 6px rgba(6, 182, 212, 0.6));
+    }
+    .disabled-guard {
+      opacity: 0.5;
+      pointer-events: none;
+    }
+    .info-badge {
+      background: rgba(6, 182, 212, 0.08);
+      border: 1px solid rgba(6, 182, 212, 0.2);
+      border-radius: 9999px;
+      padding: 4px 14px;
+      font-size: 0.75rem;
+      color: #94a3b8;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased">
+
+  <!-- Toast Notification -->
+  <div id="toast" class="toast">Copied!</div>
+
+  <!-- Main container -->
+  <main class="flex-1 max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-8 md:py-12">
+
+    <!-- Header -->
+    <header class="flex flex-wrap items-center justify-between gap-4 mb-8 md:mb-12 fade-in">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-cyan-500/20 to-indigo-500/20 border border-cyan-500/30 flex items-center justify-center">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#06B6D4" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2L3 7v7c0 5 4 8 9 10 5-2 9-5 9-10V7l-9-5z" />
+            <path d="M9 12l2 2 4-4" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="font-grotesk text-2xl md:text-3xl font-semibold tracking-tight text-white">CodeShield</h1>
+          <p class="text-sm text-slate-400 font-sans">Encrypt. Obfuscate. Protect Your Source.</p>
+        </div>
+      </div>
+      <div class="info-badge flex items-center gap-2">
+        <span class="w-1.5 h-1.5 rounded-full bg-cyan-400 animate-pulse"></span>
+        Client-side shield · AES-256
+      </div>
+    </header>
+
+    <!-- Global Mode Switcher (Frontend Shield / AES Vault) -->
+    <div class="flex justify-center mb-8">
+      <div class="mode-switch inline-flex p-1 gap-1" role="tablist" aria-label="Main mode">
+        <button id="modeShieldBtn" class="segmented-btn active px-5 py-2 rounded-full text-sm font-medium text-slate-300" role="tab" aria-selected="true">🛡️ Frontend Shield</button>
+        <button id="modeVaultBtn" class="segmented-btn px-5 py-2 rounded-full text-sm font-medium text-slate-300" role="tab" aria-selected="false">🔐 AES Vault</button>
+      </div>
+    </div>
+
+    <!-- ========================= FRONTEND SHIELD MODE ========================= -->
+    <section id="shieldModeSection" class="fade-in">
+      <!-- Sub-mode segmented switcher -->
+      <div class="flex justify-center mb-6">
+        <div class="mode-switch inline-flex p-1 gap-1">
+          <button id="combinedModeBtn" class="segmented-btn active px-4 py-1.5 rounded-full text-xs font-medium">Combined HTML</button>
+          <button id="separateModeBtn" class="segmented-btn px-4 py-1.5 rounded-full text-xs font-medium">Separate Sections</button>
+        </div>
+      </div>
+
+      <!-- Combined HTML editor -->
+      <div id="combinedEditorContainer" class="card p-5 md:p-6 mb-6">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
+          <label class="text-sm font-medium text-slate-300 flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-cyan-400"></span> Single-file HTML page
+          </label>
+          <span class="text-xs text-slate-500 font-mono">HTML · CSS · JS combined</span>
+        </div>
+        <textarea id="combinedHtmlInput" rows="10" class="editor-textarea w-full p-4 text-sm" placeholder="Paste your full HTML page here...&#10;<!DOCTYPE html>&#10;<html>&#10;  <head><style>...</style></head>&#10;  <body>&#10;    <script>...</script>&#10;  </body>&#10;</html>"></textarea>
+      </div>
+
+      <!-- Separate Sections Editors (hidden by default) -->
+      <div id="separateEditorsContainer" class="hidden grid grid-cols-1 lg:grid-cols-3 gap-4 mb-6">
+        <div class="card p-4">
+          <label class="text-xs font-medium text-slate-300 flex items-center gap-2 mb-2"><span class="w-1.5 h-1.5 rounded-full bg-cyan-400"></span> HTML</label>
+          <textarea id="htmlInput" rows="6" class="editor-textarea w-full p-3 text-sm" placeholder="<div>Hello</div>"></textarea>
+        </div>
+        <div class="card p-4">
+          <label class="text-xs font-medium text-slate-300 flex items-center gap-2 mb-2"><span class="w-1.5 h-1.5 rounded-full bg-indigo-400"></span> CSS</label>
+          <textarea id="cssInput" rows="6" class="editor-textarea w-full p-3 text-sm" placeholder="body { background: #111; }"></textarea>
+        </div>
+        <div class="card p-4">
+          <label class="text-xs font-medium text-slate-300 flex items-center gap-2 mb-2"><span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span> JavaScript</label>
+          <textarea id="jsInput" rows="6" class="editor-textarea w-full p-3 text-sm" placeholder="console.log('ready');"></textarea>
+        </div>
+      </div>
+
+      <!-- Custom banner & Guard toggles -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+        <div class="card p-4">
+          <label class="text-xs font-medium text-slate-300 flex items-center gap-2 mb-2">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#06B6D4" stroke-width="2"><path d="M12 9v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+            Custom View-Source Banner
+          </label>
+          <input id="customBannerInput" type="text" value="⚠️ Access Denied: Source Code Protected by CodeShield. Unauthorized inspection is prohibited." class="w-full bg-slate-950 border border-white/8 rounded-xl px-4 py-3 text-sm font-sans text-slate-200 focus:border-cyan-400 focus:outline-none focus:ring-2 focus:ring-cyan-500/20 transition" placeholder="Your custom warning message...">
+        </div>
+        <div class="card p-4 flex flex-col justify-center">
+          <p class="text-xs font-medium text-slate-300 mb-3 flex items-center gap-2">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#6366F1" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg>
+            Anti-Inspect Guard
+          </p>
+          <div class="flex flex-wrap gap-6">
+            <label class="flex items-center gap-2 text-sm text-slate-400 cursor-pointer">
+              <input type="checkbox" id="blockRightClick" class="w-4 h-4 rounded border-white/20 bg-slate-950 text-cyan-500 focus:ring-cyan-500/40">
+              Block Right-Click
+            </label>
+            <label class="flex items-center gap-2 text-sm text-slate-400 cursor-pointer">
+              <input type="checkbox" id="blockShortcuts" class="w-4 h-4 rounded border-white/20 bg-slate-950 text-cyan-500 focus:ring-cyan-500/40">
+              Block DevTools Shortcuts
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <!-- Action Buttons -->
+      <div class="flex flex-wrap gap-3 mb-6">
+        <button id="shieldGenerateBtn" class="px-6 py-2.5 rounded-xl bg-gradient-to-r from-cyan-500 to-indigo-500 text-white font-medium text-sm shadow-lg shadow-cyan-500/20 hover:shadow-cyan-500/40 hover:scale-[1.02] active:scale-[0.98] transition-all flex items-center gap-2">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L3 7v7c0 5 4 8 9 10 5-2 9-5 9-10V7l-9-5z"/><path d="M9 12l2 2 4-4"/></svg>
+          Generate Protected HTML
+        </button>
+        <button id="shieldPreviewBtn" class="px-6 py-2.5 rounded-xl bg-slate-800 border border-white/10 text-slate-200 font-medium text-sm hover:bg-slate-700 hover:border-cyan-500/30 transition-all flex items-center gap-2">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M22 12c-2.5-4-6.5-6-10-6S4.5 8 2 12c2.5 4 6.5 6 10 6s7.5-2 10-6z"/></svg>
+          Test Live Output
+        </button>
+      </div>
+
+      <!-- Output Protected HTML (Shield) -->
+      <div class="card p-5 md:p-6">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
+          <label class="text-sm font-medium text-slate-300 flex items-center gap-2">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#06B6D4" stroke-width="2"><path d="M12 2L3 7v7c0 5 4 8 9 10 5-2 9-5 9-10V7l-9-5z"/><path d="M9 12l2 2 4-4"/></svg>
+            Protected Output
+          </label>
+          <div class="flex gap-2">
+            <button id="copyProtectedBtn" class="text-xs px-3 py-1.5 rounded-lg bg-slate-800 border border-white/10 text-slate-300 hover:bg-slate-700 hover:text-white transition flex items-center gap-1.5">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+              Copy
+            </button>
+            <button id="downloadProtectedBtn" class="text-xs px-3 py-1.5 rounded-lg bg-slate-800 border border-white/10 text-slate-300 hover:bg-slate-700 hover:text-white transition flex items-center gap-1.5">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+              Download .html
+            </button>
+          </div>
+        </div>
+        <textarea id="protectedOutput" rows="8" class="editor-textarea w-full p-4 text-xs text-slate-400" readonly placeholder="Your protected HTML will appear here..."></textarea>
+      </div>
+
+      <!-- Preview iframe (hidden initially) -->
+      <div id="previewContainer" class="hidden mt-6 card p-4">
+        <div class="flex items-center justify-between mb-3">
+          <span class="text-sm font-medium text-slate-300">Live Preview</span>
+          <button id="closePreviewBtn" class="text-xs text-slate-400 hover:text-white">Close</button>
+        </div>
+        <iframe id="previewIframe" class="w-full h-64 rounded-xl border border-white/10 bg-slate-950"></iframe>
+      </div>
+    </section>
+
+    <!-- ========================= AES VAULT MODE ========================= -->
+    <section id="vaultModeSection" class="hidden fade-in">
+      <div class="card p-5 md:p-6 mb-6">
+        <div class="flex gap-4 mb-5 border-b border-white/8 pb-2">
+          <button id="encryptTabBtn" class="tab-btn active text-sm pb-2 font-medium text-slate-300">Encrypt</button>
+          <button id="decryptTabBtn" class="tab-btn text-sm pb-2 font-medium text-slate-300">Decrypt</button>
+        </div>
+
+        <!-- Encrypt Panel -->
+        <div id="encryptPanel">
+          <label class="text-xs font-medium text-slate-300 mb-2 block">Source code (any language)</label>
+          <textarea id="vaultInput" rows="6" class="editor-textarea w-full p-4 text-sm mb-4" placeholder="Paste your code here..."></textarea>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+            <div>
+              <label class="text-xs font-medium text-slate-300 mb-2 block">Secret Passphrase</label>
+              <input id="vaultPassphrase" type="password" class="w-full bg-slate-950 border border-white/8 rounded-xl px-4 py-3 text-sm font-sans text-slate-200 focus:border-cyan-400 focus:outline-none focus:ring-2 focus:ring-cyan-500/20 transition" placeholder="Enter a strong passphrase">
+            </div>
+            <div>
+              <label class="text-xs font-medium text-slate-300 mb-2 block">Confirm Passphrase</label>
+              <input id="vaultPassphraseConfirm" type="password" class="w-full bg-slate-950 border border-white/8 rounded-xl px-4 py-3 text-sm font-sans text-slate-200 focus:border-cyan-400 focus:outline-none focus:ring-2 focus:ring-cyan-500/20 transition" placeholder="Confirm passphrase">
+            </div>
+          </div>
+          <button id="encryptBtn" class="px-6 py-2.5 rounded-xl bg-gradient-to-r from-cyan-500 to-indigo-500 text-white font-medium text-sm shadow-lg shadow-cyan-500/20 hover:shadow-cyan-500/40 transition-all flex items-center gap-2">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg>
+            Encrypt with AES-256
+          </button>
+          <div class="mt-4">
+            <label class="text-xs font-medium text-slate-300 mb-2 block">Encrypted Payload (Base64)</label>
+            <div class="relative">
+              <textarea id="vaultEncryptedOutput" rows="4" class="editor-textarea w-full p-4 text-xs" readonly placeholder="Encrypted result..."></textarea>
+              <div class="absolute right-2 top-2 flex gap-1">
+                <button id="copyEncryptedBtn" class="text-xs px-2 py-1 rounded bg-slate-800 border border-white/10 hover:bg-slate-700"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg></button>
+              </div>
+            </div>
+            <button id="downloadEncryptedBtn" class="text-xs mt-2 px-3 py-1.5 rounded-lg bg-slate-800 border border-white/10 text-slate-300 hover:bg-slate-700 transition flex items-center gap-1.5">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+              Download .txt
+            </button>
+          </div>
+        </div>
+
+        <!-- Decrypt Panel -->
+        <div id="decryptPanel" class="hidden">
+          <label class="text-xs font-medium text-slate-300 mb-2 block">Encrypted payload (Base64)</label>
+          <textarea id="vaultDecryptInput" rows="4" class="editor-textarea w-full p-4 text-xs mb-4" placeholder="Paste encrypted payload..."></textarea>
+          <div class="mb-4">
+            <label class="text-xs font-medium text-slate-300 mb-2 block">Secret Passphrase</label>
+            <input id="vaultDecryptPassphrase" type="password" class="w-full bg-slate-950 border border-white/8 rounded-xl px-4 py-3 text-sm font-sans text-slate-200 focus:border-cyan-400 focus:outline-none focus:ring-2 focus:ring-cyan-500/20 transition" placeholder="Enter passphrase to decrypt">
+          </div>
+          <button id="decryptBtn" class="px-6 py-2.5 rounded-xl bg-slate-800 border border-white/10 text-slate-200 font-medium text-sm hover:bg-slate-700 transition-all flex items-center gap-2">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 019.9-1"/></svg>
+            Decrypt
+          </button>
+          <div id="decryptError" class="mt-3 text-sm text-red-400 hidden">❌ Wrong passphrase or corrupted data.</div>
+          <div id="decryptSuccess" class="mt-3 hidden">
+            <label class="text-xs font-medium text-slate-300 mb-2 block">Decrypted Code</label>
+            <div class="relative">
+              <textarea id="vaultDecryptedOutput" rows="4" class="editor-textarea w-full p-4 text-xs" readonly placeholder="Decrypted code..."></textarea>
+              <div class="absolute right-2 top-2">
+                <button id="copyDecryptedBtn" class="text-xs px-2 py-1 rounded bg-slate-800 border border-white/10 hover:bg-slate-700"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg></button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Educational Disclaimer -->
+    <div class="mt-8 text-center text-xs text-slate-500 flex items-center justify-center gap-2">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4m0-4h.01"/></svg>
+      <span>Client-side shielding deters casual inspection. Never expose sensitive API keys in frontend code — always use a backend.</span>
+    </div>
+  </main>
+
+  <!-- Footer -->
+  <footer class="border-t border-white/8 py-6 mt-8">
+    <div class="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-4">
+      <div class="flex items-center gap-3 text-sm text-slate-400">
+        <span>Developed by <span class="text-slate-200 font-medium">Abdul Hanan Explorist</span></span>
+        <div class="flex gap-3">
+          <a href="https://github.com/abdulhananexplorist/" target="_blank" rel="noopener noreferrer" class="icon-link" aria-label="GitHub">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.15 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.62.24 2.85.12 3.15.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z"/></svg>
+          </a>
+          <a href="https://www.instagram.com/abdulhananexplorist/" target="_blank" rel="noopener noreferrer" class="icon-link" aria-label="Instagram">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="2" width="20" height="20" rx="5"/><path d="M16 11.37A4 4 0 1112.63 8 4 4 0 0116 11.37z"/><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"/></svg>
+          </a>
+        </div>
+      </div>
+      <p class="text-xs text-slate-600">© 2026 CodeShield · Secure · Open</p>
+    </div>
+  </footer>
+
+  <script>
+    // ======================= UTILITY FUNCTIONS =======================
+    const $ = (id) => document.getElementById(id);
+    const showToast = (msg) => {
+      const t = $('toast');
+      t.textContent = msg || 'Copied!';
+      t.classList.add('show');
+      clearTimeout(t._timer);
+      t._timer = setTimeout(() => t.classList.remove('show'), 2200);
+    };
+
+    // ======================= MODE SWITCHING =======================
+    const shieldModeBtn = $('modeShieldBtn');
+    const vaultModeBtn = $('modeVaultBtn');
+    const shieldSection = $('shieldModeSection');
+    const vaultSection = $('vaultModeSection');
+
+    shieldModeBtn.addEventListener('click', () => {
+      shieldModeBtn.classList.add('active');
+      vaultModeBtn.classList.remove('active');
+      shieldSection.classList.remove('hidden');
+      vaultSection.classList.add('hidden');
+      shieldSection.classList.add('fade-in');
+    });
+    vaultModeBtn.addEventListener('click', () => {
+      vaultModeBtn.classList.add('active');
+      shieldModeBtn.classList.remove('active');
+      vaultSection.classList.remove('hidden');
+      shieldSection.classList.add('hidden');
+      vaultSection.classList.add('fade-in');
+    });
+
+    // ======================= SHIELD SUB-MODE =======================
+    const combinedBtn = $('combinedModeBtn');
+    const separateBtn = $('separateModeBtn');
+    const combinedEditor = $('combinedEditorContainer');
+    const separateEditors = $('separateEditorsContainer');
+
+    combinedBtn.addEventListener('click', () => {
+      combinedBtn.classList.add('active');
+      separateBtn.classList.remove('active');
+      combinedEditor.classList.remove('hidden');
+      separateEditors.classList.add('hidden');
+    });
+    separateBtn.addEventListener('click', () => {
+      separateBtn.classList.add('active');
+      combinedBtn.classList.remove('active');
+      separateEditors.classList.remove('hidden');
+      combinedEditor.classList.add('hidden');
+    });
+
+    // ======================= SHIELD GENERATION =======================
+    const generateBtn = $('shieldGenerateBtn');
+    const protectedOutput = $('protectedOutput');
+    const customBanner = $('customBannerInput');
+    const blockRightClick = $('blockRightClick');
+    const blockShortcuts = $('blockShortcuts');
+
+    // Build source HTML from combined or separate sections
+    function buildSourceHTML() {
+      if (combinedBtn.classList.contains('active')) {
+        return $('combinedHtmlInput').value || '';
+      } else {
+        const html = $('htmlInput').value || '';
+        const css = $('cssInput').value || '';
+        const js = $('jsInput').value || '';
+        return `<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <style>${css}</style>
+</head>
+<body>
+${html}
+<script>${js}<\/script>
+</body>
+</html>`;
+      }
+    }
+
+    // XOR-based obfuscation (stronger than Base64 alone, still reversible)
+    function obfuscateCode(code) {
+      try {
+        const key = 'CSHIELD' + Math.random().toString(36).substring(2, 10);
+        const encoded = btoa(unescape(encodeURIComponent(code)));
+        // Simple XOR with repeating key (per-character)
+        let result = '';
+        for (let i = 0; i < encoded.length; i++) {
+          result += String.fromCharCode(encoded.charCodeAt(i) ^ key.charCodeAt(i % key.length));
+        }
+        // Combine key + payload, then base64 again
+        return btoa(key + '::' + result);
+      } catch (e) {
+        // Fallback: just base64
+        return btoa(unescape(encodeURIComponent(code)));
+      }
+    }
+
+    // Generate protected HTML output with custom banner and guards
+    function generateProtectedHTML() {
+      const source = buildSourceHTML();
+      if (!source.trim()) {
+        alert('Please enter some code first.');
+        return;
+      }
+
+      const banner = customBanner.value.trim() || '⚠️ Access Denied: Source Code Protected by CodeShield.';
+      const encodedPayload = obfuscateCode(source);
+
+      // Guard scripts (optional)
+      let guardScript = '';
+      if (blockRightClick.checked) {
+        guardScript += `document.addEventListener('contextmenu', function(e){ e.preventDefault(); });\n`;
+      }
+      if (blockShortcuts.checked) {
+        guardScript += `
+          document.addEventListener('keydown', function(e) {
+            if (e.key === 'F12' || 
+                (e.ctrlKey && e.shiftKey && (e.key === 'I' || e.key === 'J')) ||
+                (e.ctrlKey && e.key === 'U')) {
+              e.preventDefault();
+              return false;
+            }
+          });
+        `;
+      }
+
+      // Build the protected page: the visible source contains ONLY the banner and the encoded payload.
+      // The loader stub decodes and injects the original HTML at runtime, including
+      // proper re-creation and execution of <script> blocks.
+      const protectedHtml = `<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>Protected by CodeShield</title>
+  <style>
+    body { background: #0B0F19; color: #cbd5e1; font-family: 'JetBrains Mono', monospace; padding: 2rem; }
+    .banner { color: #06B6D4; font-size: 1.2rem; border-bottom: 1px solid #1e293b; padding-bottom: 1rem; margin-bottom: 1.5rem; white-space: pre-wrap; }
+    .payload { color: #64748b; font-size: 0.85rem; word-break: break-all; opacity: 0.7; }
+  </style>
+</head>
+<body>
+  <div class="banner">${banner.replace(/</g, '&lt;')}</div>
+  <div class="payload">ENCRYPTED PAYLOAD: ${encodedPayload}</div>
+  <script>
+    ${guardScript}
+    // CodeShield loader stub – decodes payload and injects original HTML.
+    (function() {
+      var encodedPayload = "${encodedPayload}";
+      try {
+        // Decode outer base64
+        var outer = atob(encodedPayload);
+        var sepIndex = outer.indexOf('::');
+        if (sepIndex === -1) throw new Error('Invalid payload format');
+        var key = outer.substring(0, sepIndex);
+        var xored = outer.substring(sepIndex + 2);
+
+        // Reverse XOR
+        var b64 = '';
+        for (var i = 0; i < xored.length; i++) {
+          b64 += String.fromCharCode(xored.charCodeAt(i) ^ key.charCodeAt(i % key.length));
+        }
+
+        // Decode inner base64 to original HTML
+        var originalHtml = decodeURIComponent(escape(atob(b64)));
+
+        // Write the original HTML into the document.
+        // We use document.open()/write()/close() to replace the entire document,
+        // which also ensures <script> tags are parsed and executed by the browser.
+        document.open();
+        document.write(originalHtml);
+        document.close();
+      } catch (e) {
+        console.error('CodeShield decode error:', e);
+      }
+    })();
+  <\/script>
+</body>
+</html>`;
+
+      protectedOutput.value = protectedHtml;
+      showToast('Protected HTML generated');
+    }
+
+    generateBtn.addEventListener('click', generateProtectedHTML);
+
+    // Copy & Download protected output
+    $('copyProtectedBtn').addEventListener('click', () => {
+      if (!protectedOutput.value) { showToast('Nothing to copy'); return; }
+      navigator.clipboard.writeText(protectedOutput.value).then(() => showToast('Copied!'));
+    });
+
+    $('downloadProtectedBtn').addEventListener('click', () => {
+      if (!protectedOutput.value) { showToast('Nothing to download'); return; }
+      const blob = new Blob([protectedOutput.value], { type: 'text/html' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'protected.html';
+      a.click();
+      URL.revokeObjectURL(a.href);
+    });
+
+    // Preview (test live output) — uses the generated protected HTML
+    const previewContainer = $('previewContainer');
+    const previewIframe = $('previewIframe');
+    $('shieldPreviewBtn').addEventListener('click', () => {
+      if (!protectedOutput.value) {
+        generateProtectedHTML();
+        if (!protectedOutput.value) return;
+      }
+      previewContainer.classList.remove('hidden');
+      previewIframe.srcdoc = protectedOutput.value;
+      previewContainer.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    });
+    $('closePreviewBtn').addEventListener('click', () => previewContainer.classList.add('hidden'));
+
+    // ======================= AES VAULT (Web Crypto) =======================
+    const encryptTabBtn = $('encryptTabBtn');
+    const decryptTabBtn = $('decryptTabBtn');
+    const encryptPanel = $('encryptPanel');
+    const decryptPanel = $('decryptPanel');
+
+    encryptTabBtn.addEventListener('click', () => {
+      encryptTabBtn.classList.add('active');
+      decryptTabBtn.classList.remove('active');
+      encryptPanel.classList.remove('hidden');
+      decryptPanel.classList.add('hidden');
+    });
+    decryptTabBtn.addEventListener('click', () => {
+      decryptTabBtn.classList.add('active');
+      encryptTabBtn.classList.remove('active');
+      decryptPanel.classList.remove('hidden');
+      encryptPanel.classList.add('hidden');
+    });
+
+    // Web Crypto helpers
+    const enc = new TextEncoder();
+    const dec = new TextDecoder();
+
+    async function deriveKey(passphrase, salt) {
+      const baseKey = await crypto.subtle.importKey(
+        'raw', enc.encode(passphrase), 'PBKDF2', false, ['deriveKey']
+      );
+      return crypto.subtle.deriveKey(
+        { name: 'PBKDF2', salt, iterations: 100000, hash: 'SHA-256' },
+        baseKey,
+        { name: 'AES-GCM', length: 256 },
+        false,
+        ['encrypt', 'decrypt']
+      );
+    }
+
+    async function encryptText(plaintext, passphrase) {
+      const salt = crypto.getRandomValues(new Uint8Array(16));
+      const iv = crypto.getRandomValues(new Uint8Array(12));
+      const key = await deriveKey(passphrase, salt);
+      const cipher = await crypto.subtle.encrypt(
+        { name: 'AES-GCM', iv }, key, enc.encode(plaintext)
+      );
+      const combined = new Uint8Array(salt.length + iv.length + cipher.byteLength);
+      combined.set(salt, 0);
+      combined.set(iv, salt.length);
+      combined.set(new Uint8Array(cipher), salt.length + iv.length);
+      return btoa(String.fromCharCode(...combined));
+    }
+
+    async function decryptText(encryptedBase64, passphrase) {
+      try {
+        const raw = atob(encryptedBase64);
+        const bytes = new Uint8Array(raw.length);
+        for (let i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
+        const salt = bytes.slice(0, 16);
+        const iv = bytes.slice(16, 28);
+        const cipher = bytes.slice(28);
+        const key = await deriveKey(passphrase, salt);
+        const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, key, cipher);
+        return dec.decode(plain);
+      } catch (e) {
+        throw new Error('Decryption failed');
+      }
+    }
+
+    // Encrypt
+    $('encryptBtn').addEventListener('click', async () => {
+      const input = $('vaultInput').value;
+      const pass = $('vaultPassphrase').value;
+      const confirm = $('vaultPassphraseConfirm').value;
+      if (!input.trim()) { alert('Please enter code to encrypt.'); return; }
+      if (!pass || pass.length < 4) { alert('Passphrase must be at least 4 characters.'); return; }
+      if (pass !== confirm) { alert('Passphrases do not match.'); return; }
+      try {
+        const encrypted = await encryptText(input, pass);
+        $('vaultEncryptedOutput').value = encrypted;
+        showToast('Encrypted successfully');
+      } catch (e) {
+        alert('Encryption error: ' + e.message);
+      }
+    });
+
+    // Decrypt
+    $('decryptBtn').addEventListener('click', async () => {
+      const input = $('vaultDecryptInput').value;
+      const pass = $('vaultDecryptPassphrase').value;
+      if (!input.trim()) { alert('Please paste encrypted payload.'); return; }
+      if (!pass) { alert('Enter passphrase.'); return; }
+      try {
+        const decrypted = await decryptText(input, pass);
+        $('vaultDecryptedOutput').value = decrypted;
+        $('decryptError').classList.add('hidden');
+        $('decryptSuccess').classList.remove('hidden');
+        showToast('Decrypted successfully');
+      } catch (e) {
+        $('decryptError').classList.remove('hidden');
+        $('decryptSuccess').classList.add('hidden');
+      }
+    });
+
+    // Copy & Download for vault
+    $('copyEncryptedBtn').addEventListener('click', () => {
+      const val = $('vaultEncryptedOutput').value;
+      if (!val) { showToast('Nothing to copy'); return; }
+      navigator.clipboard.writeText(val).then(() => showToast('Copied!'));
+    });
+    $('downloadEncryptedBtn').addEventListener('click', () => {
+      const val = $('vaultEncryptedOutput').value;
+      if (!val) { showToast('Nothing to download'); return; }
+      const blob = new Blob([val], { type: 'text/plain' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'encrypted.txt';
+      a.click();
+      URL.revokeObjectURL(a.href);
+    });
+    $('copyDecryptedBtn').addEventListener('click', () => {
+      const val = $('vaultDecryptedOutput').value;
+      if (!val) { showToast('Nothing to copy'); return; }
+      navigator.clipboard.writeText(val).then(() => showToast('Copied!'));
+    });
+
+    // Initial demo content
+    window.addEventListener('load', () => {
+      $('combinedHtmlInput').value = `<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>Demo Page</title>
+  <style>
+    body { background: #0B0F19; color: #06B6D4; font-family: sans-serif; display: flex; flex-direction: column; justify-content: center; align-items: center; height: 100vh; margin: 0; }
+    h1 { font-size: 2rem; }
+    #btn { padding: 0.75rem 1.5rem; background: #06B6D4; color: #0B0F19; border: none; border-radius: 8px; font-weight: bold; cursor: pointer; margin-top: 1rem; }
+    #btn:hover { background: #22d3ee; }
+  </style>
+</head>
+<body>
+  <h1>🚀 CodeShield Demo</h1>
+  <p>Protected page works normally.</p>
+  <button id="btn">Click Me</button>
+  <p id="output"></p>
+  <script>
+    document.getElementById('btn').addEventListener('click', function() {
+      document.getElementById('output').textContent = 'Button clicked at ' + new Date().toLocaleTimeString();
+    });
+    console.log('CodeShield demo loaded');
+  <\/script>
+</body>
+</html>`;
+      $('htmlInput').value = '<div style="color:#06B6D4;">Hello from CodeShield</div>';
+      $('cssInput').value = 'body { background: #0B0F19; color: white; }';
+      $('jsInput').value = 'console.log("Separate mode works");';
+    });
+  </script>
+</body>
+</html>
